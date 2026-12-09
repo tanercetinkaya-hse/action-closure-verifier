@@ -374,9 +374,9 @@
 
       <section class="card no-print" aria-labelledby="howTitle">
         <h3 id="howTitle">How closure is tested</h3>
-        <p class="small muted" style="margin-top:4px">Every action passes five gates. Gates 4 and 5 are hard gates: an action cannot close while either is not passed.</p>
+        <p class="small muted" style="margin-top:4px">Every action passes five gates. Gates 1, 4 and 5 are hard gates: an action cannot close while any of them is not passed.</p>
         <div class="gate-legend">
-          <span class="chip chip-grey">1 Ownership</span>
+          <span class="chip chip-grey">1 Ownership · hard</span>
           <span class="chip chip-grey">2 Time</span>
           <span class="chip chip-grey">3 Adequacy</span>
           <span class="chip chip-grey">4 Evidence · hard</span>
@@ -448,7 +448,7 @@
       name: "Action Closure Verifier",
       tagline: "Has this corrective action earned closure?",
       storageKey: "tc_action_closure_verifier_v1",
-      version: "1.0.0",
+      version: "1.1.0",
       disclaimer: "Prototype for practical use and demonstration. It tests whether a corrective action is documented for closure; it does not verify the action on site. It is not a certified management system and does not replace your organisation's procedures, legal requirements or professional judgement.",
       defaultEffectivenessDays: 30,
       details: [
@@ -493,6 +493,7 @@
     var ALL_FIELDS = [];
     CONFIG.groups.forEach(function (g) { ALL_FIELDS = ALL_FIELDS.concat(g.fields); });
     var GATE_NAMES = ["Ownership", "Time", "Adequacy", "Evidence", "Verification"];
+    var HARD = [0, 3, 4]; // hard gates: Ownership, Evidence, Verification — all must pass to close
     var STRONG_CONTROLS = ["Elimination", "Substitution", "Engineering"];
     var OUTCOMES = {
       verified: { label: "Verified closed", colour: "green" },
@@ -625,9 +626,9 @@
       if (!validIso(a.completed)) {
         outcome = "notready";
         next = "Record the completion date." + (firstGap ? " Then: " + firstGap.why : "");
-      } else if (g[3].r !== "pass" || g[4].r !== "pass") {
+      } else if (HARD.some(function (i) { return g[i].r !== "pass"; })) {
         outcome = "notready";
-        next = (g[3].r !== "pass" ? g[3].why : g[4].why);
+        next = g[HARD.filter(function (i) { return g[i].r !== "pass"; })[0]].why;
       } else if (a.risk === "High") {
         var effDue = addDays(a.completed, effDays());
         if (a.effResult === "Effective") { outcome = "verified"; next = firstGap ? firstGap.why : ""; }
@@ -688,7 +689,7 @@
     function gateHtml(g, i) {
       var icon = g.r === "pass" ? "✓" : g.r === "partial" ? "!" : "✕";
       var word = g.r === "pass" ? "Pass" : g.r === "partial" ? "Partial" : "Fail";
-      return '<div class="gate ' + g.r + (i >= 3 ? " hard" : "") + '" title="' + esc(GATE_NAMES[i] + ": " + word + (g.why ? " — " + g.why : "")) + '">' +
+      return '<div class="gate ' + g.r + (HARD.indexOf(i) > -1 ? " hard" : "") + '" title="' + esc(GATE_NAMES[i] + ": " + word + (g.why ? " — " + g.why : "")) + '">' +
         '<i aria-hidden="true">' + icon + "</i><span>" + (i + 1) + " " + GATE_NAMES[i] + '</span><span class="sr-only">' + word + "</span></div>";
     }
     function renderSummary(evals) {

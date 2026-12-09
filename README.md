@@ -12,19 +12,19 @@ https://tanercetinkaya-hse.github.io/action-closure-verifier/
 
 | Gate | Test | Hard gate |
 |---|---|---|
-| 1. Ownership | A named person owns the action, not a role or department | No |
+| 1. Ownership | A named person owns the action, not a role or department | **Yes** |
 | 2. Time | A due date exists and was met, or a revised date has a recorded reason | No |
 | 3. Adequacy | A root cause is recorded and the control level suits the risk | No |
 | 4. Evidence | Evidence type, description and date are recorded | **Yes** |
 | 5. Verification | Someone other than the owner verified it, with a date | **Yes** |
 
-Each gate is scored pass (20), partial (10) or fail (0), giving a closure score out of 100. An action cannot close while gate 4 or 5 is not passed, whatever its score. A High-risk action that relies only on administrative or PPE controls fails gate 3.
+Each gate is scored pass (20), partial (10) or fail (0), giving a closure score out of 100. An action cannot close while gate 1, 4 or 5 is not passed, whatever its score. A High-risk action that relies only on administrative or PPE controls fails gate 3.
 
 ## Outcomes
 
-* **Verified closed:** gates 4 and 5 pass and, for High risk, the effectiveness check was recorded as effective.
+* **Verified closed:** gates 1, 4 and 5 pass and, for High risk, the effectiveness check was recorded as effective.
 * **Closed, effectiveness check pending:** a High-risk action is closed, but its effectiveness check (default 30 days after completion) is not yet recorded.
-* **Not ready to close:** no completion date, gate 4 or 5 not passed, or the effectiveness check found the action not effective.
+* **Not ready to close:** no completion date, gate 1, 4 or 5 not passed, or the effectiveness check found the action not effective.
 
 ## Standard references
 
