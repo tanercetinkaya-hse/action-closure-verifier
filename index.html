@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Action Closure Verifier by Taner Cetinkaya</title>
+  <meta name="description" content="Free tool that tests whether a corrective action has earned closure: five gates for ownership, time, adequacy, evidence and independent verification. No login, no backend — data stays on your device.">
+  <meta name="author" content="Taner Cetinkaya">
+  <meta name="theme-color" content="#1c2a36">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Action Closure Verifier — Free Corrective Action Closure Check">
+  <meta property="og:description" content="Free tool that tests whether a corrective action has earned closure: five gates for ownership, time, adequacy, evidence and independent verification. No login, no backend — data stays on your device.">
+  <meta property="og:url" content="https://tanercetinkaya-hse.github.io/action-closure-verifier/">
+  <meta property="og:image" content="https://tanercetinkaya-hse.github.io/action-closure-verifier/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://tanercetinkaya-hse.github.io/action-closure-verifier/preview.png">
+  <!-- Built on the HSE Tool Template: https://github.com/tanercetinkaya-hse/hse-tool-template -->
+  <style>
+    /* ===== Design tokens: Taner Cetinkaya HSE tools ===== */
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --panel-soft: #f8fafb;
+      --ink: #17212b;
+      --muted: #607080;
+      --line: #d9e0e7;
+      --strong-line: #c3ccd5;
+      --nav: #1c2a36;
+      --nav-ink: #ffffff;
+      --nav-muted: #a9b7c4;
+      --primary: #26384a;
+      --primary-ink: #ffffff;
+      --accent: #157a74;
+      --accent-soft: #e7f3f1;
+      --green: #236b37;  --green-soft: #e8f3eb;
+      --amber: #9a5a00;  --amber-soft: #fff2dc;
+      --red: #b3261e;    --red-soft: #fde7e5;
+      --blue: #245d8f;   --blue-soft: #e8f0f8;
+      --grey: #5f6b76;   --grey-soft: #eef1f4;
+      --focus: 0 0 0 3px rgba(21, 122, 116, .28);
+      --shadow: 0 10px 28px rgba(23, 33, 43, .07);
+      --radius: 10px;
+      --radius-sm: 7px;
+      --font: Arial, Helvetica, sans-serif;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #10171e;
+      --panel: #18222c;
+      --panel-soft: #1d2833;
+      --ink: #e8edf2;
+      --muted: #9aa8b5;
+      --line: #2a3743;
+      --strong-line: #3a4957;
+      --nav: #0b1117;
+      --nav-muted: #8494a3;
+      --primary: #dbe4ec;
+      --primary-ink: #10171e;
+      --accent: #46b3aa;
+      --accent-soft: #15302e;
+      --green: #6cc58a;  --green-soft: #17301f;
+      --amber: #e6aa55;  --amber-soft: #33270f;
+      --red: #f0857c;    --red-soft: #3a1c1a;
+      --blue: #7fb0e0;   --blue-soft: #172a3d;
+      --grey: #a3afba;   --grey-soft: #222d38;
+      --shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #10171e;
+        --panel: #18222c;
+        --panel-soft: #1d2833;
+        --ink: #e8edf2;
+        --muted: #9aa8b5;
+        --line: #2a3743;
+        --strong-line: #3a4957;
+        --nav: #0b1117;
+        --nav-muted: #8494a3;
+        --primary: #dbe4ec;
+        --primary-ink: #10171e;
+        --accent: #46b3aa;
+        --accent-soft: #15302e;
+        --green: #6cc58a;  --green-soft: #17301f;
+        --amber: #e6aa55;  --amber-soft: #33270f;
+        --red: #f0857c;    --red-soft: #3a1c1a;
+        --blue: #7fb0e0;   --blue-soft: #172a3d;
+        --grey: #a3afba;   --grey-soft: #222d38;
+        --shadow: 0 10px 28px rgba(0, 0, 0, .35);
+      }
+    }
+
+    /* ===== Base ===== */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+    h1, h2, h3 { margin: 0; line-height: 1.2; }
+    h2 { font-size: 18px; font-weight: 800; }
+    h3 { font-size: 14px; font-weight: 800; }
+    p { margin: 0; }
+    a { color: var(--accent); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: none; box-shadow: var(--focus); }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ===== Top bar ===== */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px;
+      background: var(--nav); color: var(--nav-ink);
+    }
+    .brand { min-width: 0; }
+    .brand h1 { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { font-size: 12px; color: var(--nav-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .btn-ghost { color: var(--nav-ink); border-color: rgba(255,255,255,.22); background: transparent; }
+
+    /* ===== Layout ===== */
+    .shell { display: grid; gap: 12px; padding: 12px; max-width: 1320px; margin: 0 auto; }
+    .side, .main { display: grid; gap: 12px; align-content: start; min-width: 0; }
+    @media (min-width: 980px) {
+      .shell { grid-template-columns: 300px minmax(0, 1fr); padding: 16px; gap: 16px; }
+      .side { position: sticky; top: 72px; }
+      .main { gap: 16px; }
+    }
+
+    /* ===== Cards ===== */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-width: 0;
+    }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .card-head p { margin-top: 3px; }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 8px 14px;
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      background: var(--panel-soft); color: var(--ink);
+      font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--strong-line); }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .action-grid .span-2 { grid-column: span 2; }
+
+    /* ===== Forms ===== */
+    .form-grid { display: grid; gap: 12px; }
+    @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1180px) { .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field.span-all { grid-column: 1 / -1; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .field label .req { color: var(--red); }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 40px; padding: 8px 11px;
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      background: var(--panel); color: var(--ink);
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: var(--focus); outline: none; }
+
+    /* ===== Status chips ===== */
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .chip-green { color: var(--green); background: var(--green-soft); }
+    .chip-amber { color: var(--amber); background: var(--amber-soft); }
+    .chip-red   { color: var(--red);   background: var(--red-soft); }
+    .chip-blue  { color: var(--blue);  background: var(--blue-soft); }
+    .chip-grey  { color: var(--grey);  background: var(--grey-soft); }
+
+    /* ===== Metrics ===== */
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-soft); }
+    .metric b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .metric span { font-size: 12px; color: var(--muted); }
+    .metric.is-red b { color: var(--red); }
+    .metric.is-amber b { color: var(--amber); }
+    .metric.is-green b { color: var(--green); }
+    .score { display: grid; gap: 8px; margin-bottom: 12px; }
+    .score-value { font-size: 34px; font-weight: 800; line-height: 1; }
+    .bar { height: 8px; border-radius: 999px; background: var(--grey-soft); overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .25s; }
+
+    /* ===== Register (items) ===== */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .toolbar .field { flex: 1 1 160px; }
+    .items { display: grid; gap: 10px; }
+    .item {
+      display: grid; gap: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      background: var(--panel);
+      box-shadow: inset 4px 0 0 var(--grey);
+    }
+    .item.risk-High   { box-shadow: inset 4px 0 0 var(--red); }
+    .item.risk-Medium { box-shadow: inset 4px 0 0 var(--amber); }
+    .item.risk-Low    { box-shadow: inset 4px 0 0 var(--green); }
+    .item-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .item-title { font-weight: 800; overflow-wrap: anywhere; }
+    .item-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+    .item-meta b { color: var(--ink); font-weight: 700; }
+    .item-note { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .item-actions { display: flex; gap: 6px; }
+    .empty {
+      padding: 28px 16px; text-align: center; color: var(--muted);
+      border: 1px dashed var(--strong-line); border-radius: var(--radius-sm); background: var(--panel-soft);
+    }
+
+    /* ===== Notices, credit, footer ===== */
+    .notice { padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; }
+    .notice-amber { background: var(--amber-soft); color: var(--amber); }
+    .notice-blue { background: var(--blue-soft); color: var(--blue); }
+    .hidden { display: none !important; }
+    .credit { display: grid; gap: 3px; font-size: 12px; }
+    .credit strong { font-size: 13px; }
+    @media (max-width: 979px) { .side .credit { display: none; } } /* footer carries the credit on phones */
+    .save-state { font-size: 12px; color: var(--muted); }
+    .footer { padding: 4px 4px 24px; font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px);
+      padding: 10px 16px; border-radius: var(--radius-sm);
+      background: var(--nav); color: #fff; font-weight: 700; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== Print report ===== */
+    .print-only { display: none; }
+    @media print {
+      @page { margin: 14mm; }
+      :root { color-scheme: light; }
+      body { background: #fff; color: #17212b; font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar, .side, .no-print, .toast, .item-actions, .toolbar { display: none !important; }
+      .shell { display: block; padding: 0; max-width: none; }
+      .card { box-shadow: none; border: 1px solid #c3ccd5; margin-bottom: 10px; }
+      .print-only { display: block; }
+      .details-card { display: none !important; }
+      .print-summary { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 10pt; }
+      .print-scope { margin-top: 6px; font-size: 10pt; white-space: pre-wrap; }
+      .item { break-inside: avoid; }
+      .report-head { border-bottom: 3px solid #26384a; padding-bottom: 8px; margin-bottom: 12px; }
+      .report-head h1 { font-size: 20pt; }
+      a { color: #17212b; text-decoration: none; }
+    }
+
+    /* ===== Action Closure Verifier additions ===== */
+    .gates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .gate {
+      display: grid; gap: 2px; justify-items: center; text-align: center;
+      padding: 7px 4px; border-radius: var(--radius-sm);
+      font-size: 11px; font-weight: 700; line-height: 1.2;
+    }
+    .gate i { font-style: normal; font-size: 14px; line-height: 1; }
+    .gate.pass    { color: var(--green); background: var(--green-soft); }
+    .gate.partial { color: var(--amber); background: var(--amber-soft); }
+    .gate.fail    { color: var(--red);   background: var(--red-soft); }
+    .gate.hard { outline: 1px dashed currentColor; outline-offset: -3px; }
+    .next-step { font-size: 13px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--panel-soft); border: 1px solid var(--line); }
+    .next-step b { font-weight: 800; }
+    .score-pill { font-size: 12px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+    .item-head { display: grid; gap: 4px; min-width: 0; }
+    .item-ref { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+    fieldset { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; margin: 0 0 12px; min-width: 0; }
+    legend { padding: 0 6px; font-size: 12px; font-weight: 800; color: var(--ink); }
+    .legend-note { font-weight: 400; color: var(--muted); }
+    .gate-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .gate-legend .chip::before { display: none; }
+    .metrics.three { grid-template-columns: 1fr 1fr; }
+    .metric.is-blue b { color: var(--blue); }
+    @media (max-width: 420px) { .gate { font-size: 10px; padding: 6px 2px; } }
+    @media print { .gate.hard { outline: none; } .gates { gap: 4px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="toolName">Action Closure Verifier</h1>
+      <p id="toolTagline">Has this corrective action earned closure?</p>
+    </div>
+    <button class="btn btn-sm btn-ghost" id="themeBtn" type="button" aria-label="Change colour mode">Mode: Auto</button>
+  </header>
+
+  <div class="shell">
+    <!-- ===== Side panel ===== -->
+    <aside class="side">
+      <section class="card" aria-labelledby="summaryTitle">
+        <h3 id="summaryTitle">Register summary</h3>
+        <div class="score" style="margin-top:10px">
+          <div class="score-value" id="verifiedRate">0%</div>
+          <div class="bar" aria-hidden="true"><i id="verifiedBar"></i></div>
+          <span class="small muted">Verified closed</span>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b id="mTotal">0</b><span>Actions</span></div>
+          <div class="metric is-green"><b id="mVerified">0</b><span>Verified closed</span></div>
+          <div class="metric is-blue"><b id="mPending">0</b><span>Effectiveness check pending</span></div>
+          <div class="metric is-red"><b id="mNotReady">0</b><span>Not ready to close</span></div>
+          <div class="metric is-red"><b id="mOverdue">0</b><span>Overdue</span></div>
+          <div class="metric is-amber"><b id="mSelf">0</b><span>Self-verified</span></div>
+          <div class="metric is-red"><b id="mWeak">0</b><span>High risk on admin/PPE only</span></div>
+          <div class="metric"><b id="mScore">–</b><span>Average closure score</span></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="File actions">
+        <div class="action-grid">
+          <button class="btn btn-primary span-2" id="newBtn" type="button">+ New register</button>
+          <button class="btn span-2" id="importCsvBtn" type="button">Import Safety Snapshot CSV</button>
+          <button class="btn" id="exportJsonBtn" type="button">Export JSON</button>
+          <button class="btn" id="importJsonBtn" type="button">Import JSON</button>
+          <button class="btn" id="exportCsvBtn" type="button">Export CSV</button>
+          <button class="btn" id="printBtn" type="button">Print / PDF</button>
+          <button class="btn span-2" id="demoBtn" type="button">Load demo register</button>
+          <button class="btn btn-danger span-2" id="resetBtn" type="button">Clear all data</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+        <input type="file" id="importCsvFile" accept="text/csv,.csv" class="hidden">
+        <p class="save-state" id="saveState" aria-live="polite" style="margin-top:10px">Not saved yet</p>
+      </section>
+
+      <section class="card credit">
+        <strong>Created by Taner Cetinkaya</strong>
+        <a href="https://www.linkedin.com/in/tanercetinkaya" target="_blank" rel="noopener noreferrer">www.linkedin.com/in/tanercetinkaya</a>
+      </section>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <div class="notice notice-amber hidden" id="storageWarning">Browser storage is blocked or unavailable. The tool still works, but data will not be saved on this device. Use Export JSON to keep a copy.</div>
+
+      <div class="print-only report-head">
+        <h1 id="printTitle">Action closure report</h1>
+        <p id="printMeta" class="muted"></p>
+        <div class="print-summary" id="printSummary"></div>
+      </div>
+
+      <section class="card details-card" aria-labelledby="detailsTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="detailsTitle">Register details</h2>
+            <p class="small muted">Saved automatically on this device.</p>
+          </div>
+        </div>
+        <div class="form-grid cols-3" id="detailsForm"></div>
+      </section>
+
+      <section class="card no-print" aria-labelledby="howTitle">
+        <h3 id="howTitle">How closure is tested</h3>
+        <p class="small muted" style="margin-top:4px">Every action passes five gates. Gates 4 and 5 are hard gates: an action cannot close while either is not passed.</p>
+        <div class="gate-legend">
+          <span class="chip chip-grey">1 Ownership</span>
+          <span class="chip chip-grey">2 Time</span>
+          <span class="chip chip-grey">3 Adequacy</span>
+          <span class="chip chip-grey">4 Evidence · hard</span>
+          <span class="chip chip-grey">5 Verification · hard</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="registerTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="registerTitle">Corrective actions</h2>
+            <p class="small muted">A finding without ownership is only a note. An action without evidence is only a claim.</p>
+          </div>
+          <button class="btn btn-accent btn-sm no-print" id="addItemBtn" type="button">+ Add action</button>
+        </div>
+
+        <form class="card no-print hidden" id="itemForm" style="box-shadow:none;background:var(--panel-soft);margin-bottom:12px" novalidate>
+          <h3 id="itemFormTitle" style="margin-bottom:12px">New action</h3>
+          <div id="itemFields"></div>
+          <p class="small" id="itemError" style="color:var(--red);margin-top:4px" role="alert"></p>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" type="submit">Save and test</button>
+            <button class="btn" type="button" id="cancelItemBtn">Cancel</button>
+          </div>
+        </form>
+
+        <div class="toolbar">
+          <div class="field">
+            <label for="filterText" class="sr-only">Search</label>
+            <input id="filterText" type="search" placeholder="Search actions">
+          </div>
+          <div class="field">
+            <label for="filterOutcome" class="sr-only">Outcome</label>
+            <select id="filterOutcome">
+              <option value="">All outcomes</option>
+              <option value="verified">Verified closed</option>
+              <option value="pending">Effectiveness check pending</option>
+              <option value="notready">Not ready to close</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterRisk" class="sr-only">Risk</label>
+            <select id="filterRisk">
+              <option value="">All risk levels</option>
+              <option>High</option><option>Medium</option><option>Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="items" id="items"></div>
+      </section>
+
+      <footer class="footer">
+        <p id="disclaimer"></p>
+        <p>Created by Taner Cetinkaya · Data is stored only in this browser · <span id="appVersion"></span></p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* =====================================================================
+       CONFIG
+       ===================================================================== */
+    var CONFIG = {
+      name: "Action Closure Verifier",
+      tagline: "Has this corrective action earned closure?",
+      storageKey: "tc_action_closure_verifier_v1",
+      version: "1.0.0",
+      disclaimer: "Prototype for practical use and demonstration. It tests whether a corrective action is documented for closure; it does not verify the action on site. It is not a certified management system and does not replace your organisation's procedures, legal requirements or professional judgement.",
+      defaultEffectivenessDays: 30,
+      details: [
+        { id: "title",    label: "Register title", type: "text", placeholder: "e.g. Q4 corrective action review" },
+        { id: "company",  label: "Company / Business unit", type: "text", placeholder: "Company or business unit" },
+        { id: "site",     label: "Site / Area", type: "text", placeholder: "Site or area" },
+        { id: "assessor", label: "Reviewed by", type: "text", placeholder: "Name" },
+        { id: "date",     label: "Review date", type: "date" },
+        { id: "effDays",  label: "Effectiveness check (days after completion, High risk)", type: "number", min: 1, max: 365 }
+      ],
+      groups: [
+        { legend: "Finding and action", fields: [
+          { id: "ref",       label: "Reference", type: "text", placeholder: "e.g. INS-2026-014" },
+          { id: "source",    label: "Source", type: "select", options: ["Inspection", "Incident", "Audit", "Observation", "Other"] },
+          { id: "finding",   label: "Finding", type: "textarea", required: true, span: true, placeholder: "What was found" },
+          { id: "risk",      label: "Risk level", type: "select", options: ["High", "Medium", "Low"], required: true },
+          { id: "control",   label: "Control level of the action", type: "select", options: ["Elimination", "Substitution", "Engineering", "Administrative", "PPE"] },
+          { id: "rootCause", label: "Root cause", type: "textarea", span: true, placeholder: "Why it happened" },
+          { id: "action",    label: "Action taken", type: "textarea", span: true, placeholder: "What was done to fix the cause" }
+        ]},
+        { legend: "Ownership and time", fields: [
+          { id: "owner",         label: "Owner", type: "text", placeholder: "Name of the person accountable" },
+          { id: "ownerType",     label: "Owner is a…", type: "select", options: ["Named person", "Role", "Department"] },
+          { id: "due",           label: "Due date", type: "date" },
+          { id: "completed",     label: "Completion date", type: "date" },
+          { id: "revisedDue",    label: "Revised due date", type: "date" },
+          { id: "revisedReason", label: "Reason for revised date", type: "text", placeholder: "Approved by whom, and why" }
+        ]},
+        { legend: "Evidence and verification", note: "gates 4 and 5", fields: [
+          { id: "evidenceType", label: "Evidence type", type: "select", options: ["Photo", "Document", "Record", "Site observation", "Other"] },
+          { id: "evidenceDate", label: "Evidence date", type: "date" },
+          { id: "evidenceDesc", label: "Evidence description or reference", type: "textarea", span: true, placeholder: "e.g. Photo IMG_2041 of new guard; work order WO-5513" },
+          { id: "verifiedBy",   label: "Verified by", type: "text", placeholder: "Must be someone other than the owner" },
+          { id: "verifiedDate", label: "Verification date", type: "date" }
+        ]},
+        { legend: "Effectiveness check", note: "High risk only", fields: [
+          { id: "effResult", label: "Effectiveness result", type: "select", options: ["Not yet checked", "Effective", "Not effective"] },
+          { id: "effNote",   label: "Effectiveness note", type: "text", placeholder: "What was checked, and when" }
+        ]}
+      ]
+    };
+    var ALL_FIELDS = [];
+    CONFIG.groups.forEach(function (g) { ALL_FIELDS = ALL_FIELDS.concat(g.fields); });
+    var GATE_NAMES = ["Ownership", "Time", "Adequacy", "Evidence", "Verification"];
+    var STRONG_CONTROLS = ["Elimination", "Substitution", "Engineering"];
+    var OUTCOMES = {
+      verified: { label: "Verified closed", colour: "green" },
+      pending:  { label: "Closed · effectiveness check pending", colour: "blue" },
+      notready: { label: "Not ready to close", colour: "red" }
+    };
+
+    /* ===== Helpers ===== */
+    var $ = function (id) { return document.getElementById(id); };
+    function esc(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function isoLocal(d) { var x = new Date(d.getTime()); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }
+    function today() { return isoLocal(new Date()); }
+    function addDays(iso, n) { var p = iso.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() + n); return isoLocal(d); }
+    function validIso(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ""); }
+    function fmtDate(iso) { if (!iso) return "—"; var p = iso.split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+    function norm(s) { return String(s || "").trim().toLowerCase().replace(/\s+/g, " "); }
+    function slug(s) { return String(s || "export").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "export"; }
+    var toastTimer;
+    function toast(msg) {
+      var t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+    }
+    function download(name, content, type) {
+      var blob = new Blob([content], { type: type });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+
+    /* ===== Storage ===== */
+    var Store = {
+      ok: (function () { try { localStorage.setItem("__tc_test__", "1"); localStorage.removeItem("__tc_test__"); return true; } catch (e) { return false; } })(),
+      load: function (k) { if (!this.ok) return null; try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+      save: function (k, v) { if (!this.ok) return false; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+      remove: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+    };
+
+    /* ===== State ===== */
+    function blankState() {
+      return { details: { title: "", company: "", site: "", assessor: "", date: today(), effDays: String(CONFIG.defaultEffectivenessDays) }, items: [], updatedAt: null };
+    }
+    function cleanItem(it) {
+      var c = { id: typeof it.id === "string" && it.id ? it.id : uid() };
+      ALL_FIELDS.forEach(function (f) { c[f.id] = it[f.id] == null ? "" : String(it[f.id]); });
+      return c;
+    }
+    function normalise(raw) {
+      var s = blankState();
+      if (!raw || typeof raw !== "object") return s;
+      if (raw.details && typeof raw.details === "object") {
+        Object.keys(s.details).forEach(function (k) { if (raw.details[k] != null) s.details[k] = String(raw.details[k]); });
+      }
+      if (Array.isArray(raw.items)) s.items = raw.items.filter(function (i) { return i && typeof i === "object"; }).map(cleanItem);
+      s.updatedAt = raw.updatedAt || null;
+      return s;
+    }
+    var state = normalise(Store.load(CONFIG.storageKey));
+    var editingId = null;
+    var saveTimer;
+    function persist() {
+      state.updatedAt = new Date().toISOString();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        var ok = Store.save(CONFIG.storageKey, state);
+        $("saveState").textContent = ok
+          ? "Saved on this device · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : "Not saved — browser storage unavailable";
+      }, 300);
+    }
+    function effDays() { var n = parseInt(state.details.effDays, 10); return n > 0 && n <= 365 ? n : CONFIG.defaultEffectivenessDays; }
+
+    /* =====================================================================
+       GATE ENGINE — the governance logic of the tool
+       Each gate returns { r: "pass" | "partial" | "fail", why: "next step" }
+       ===================================================================== */
+    function targetDate(a) {
+      if (validIso(a.revisedDue) && a.revisedReason.trim()) return a.revisedDue;
+      return a.due;
+    }
+    function isOverdue(a) {
+      var t = targetDate(a);
+      return !a.completed && validIso(t) && t < today();
+    }
+    function gateOwnership(a) {
+      if (!a.owner.trim()) return { r: "fail", why: "Name the person who owns this action." };
+      if (a.ownerType === "Department") return { r: "fail", why: "A department cannot own an action. Name a person." };
+      if (a.ownerType === "Role") return { r: "partial", why: "Owner is a role. Name the individual in that role." };
+      if (a.ownerType !== "Named person") return { r: "partial", why: "Confirm whether the owner is a named person." };
+      return { r: "pass", why: "" };
+    }
+    function gateTime(a) {
+      if (!validIso(a.due)) return { r: "fail", why: "Set a due date." };
+      if (validIso(a.revisedDue) && !a.revisedReason.trim()) return { r: "partial", why: "Record why the due date was revised, and who approved it." };
+      var t = targetDate(a);
+      if (validIso(a.completed)) {
+        return a.completed <= t ? { r: "pass", why: "" } : { r: "partial", why: "Completed late. Record a revised date with its reason, or note the delay." };
+      }
+      return t < today() ? { r: "partial", why: "Overdue. Complete the action or record an approved revised date." } : { r: "pass", why: "" };
+    }
+    function gateAdequacy(a) {
+      if (!a.rootCause.trim()) return { r: "fail", why: "Record the root cause the action addresses." };
+      if (!a.control) return { r: "fail", why: "Select the control level of the action." };
+      if (STRONG_CONTROLS.indexOf(a.control) > -1) return { r: "pass", why: "" };
+      if (a.risk === "High") return { r: "fail", why: "High risk relies on " + a.control.toLowerCase() + " controls only. Add an engineering-level control or higher." };
+      return { r: "partial", why: "Relies on " + a.control.toLowerCase() + " controls. Consider a higher-level control." };
+    }
+    function gateEvidence(a) {
+      var hasDesc = !!a.evidenceDesc.trim();
+      if (!hasDesc) return { r: "fail", why: "Record the evidence that the action was done." };
+      if (!a.evidenceType || !validIso(a.evidenceDate)) return { r: "partial", why: "Add the evidence type and date." };
+      return { r: "pass", why: "" };
+    }
+    function gateVerification(a) {
+      if (!a.verifiedBy.trim()) return { r: "fail", why: "Have someone other than the owner verify the action." };
+      if (a.owner.trim() && norm(a.verifiedBy) === norm(a.owner)) return { r: "partial", why: "Self-verified by the owner. Independent verification is needed." };
+      if (!validIso(a.verifiedDate)) return { r: "partial", why: "Add the verification date." };
+      return { r: "pass", why: "" };
+    }
+    function evaluate(a) {
+      var g = [gateOwnership(a), gateTime(a), gateAdequacy(a), gateEvidence(a), gateVerification(a)];
+      var score = g.reduce(function (s, x) { return s + (x.r === "pass" ? 20 : x.r === "partial" ? 10 : 0); }, 0);
+      var outcome, next = "";
+      var firstGap = g.filter(function (x) { return x.r !== "pass"; })[0];
+      if (!validIso(a.completed)) {
+        outcome = "notready";
+        next = "Record the completion date." + (firstGap ? " Then: " + firstGap.why : "");
+      } else if (g[3].r !== "pass" || g[4].r !== "pass") {
+        outcome = "notready";
+        next = (g[3].r !== "pass" ? g[3].why : g[4].why);
+      } else if (a.risk === "High") {
+        var effDue = addDays(a.completed, effDays());
+        if (a.effResult === "Effective") { outcome = "verified"; next = firstGap ? firstGap.why : ""; }
+        else if (a.effResult === "Not effective") { outcome = "notready"; next = "Effectiveness check failed. Reopen the action and revise the control."; }
+        else {
+          outcome = "pending";
+          next = effDue < today()
+            ? "Effectiveness check was due on " + fmtDate(effDue) + ". Record the result."
+            : "Check effectiveness on or after " + fmtDate(effDue) + ".";
+        }
+      } else {
+        outcome = "verified";
+        next = firstGap ? "Closed. Improve the record: " + firstGap.why : "";
+      }
+      return { gates: g, score: score, outcome: outcome, next: next, overdue: isOverdue(a) };
+    }
+
+    /* ===== Theme ===== */
+    var THEME_KEY = "tc_hse_theme", modes = ["auto", "light", "dark"];
+    function applyTheme(m) {
+      if (m === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", m);
+      $("themeBtn").textContent = "Mode: " + m.charAt(0).toUpperCase() + m.slice(1);
+    }
+    var themeMode = (function () { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; } })();
+    if (modes.indexOf(themeMode) < 0) themeMode = "auto";
+    applyTheme(themeMode);
+    $("themeBtn").addEventListener("click", function () {
+      themeMode = modes[(modes.indexOf(themeMode) + 1) % modes.length];
+      try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+      applyTheme(themeMode);
+    });
+
+    /* ===== Fields ===== */
+    function fieldHtml(f, prefix, value) {
+      var id = prefix + f.id;
+      var req = f.required ? ' <span class="req" aria-hidden="true">*</span>' : "";
+      var attrs = ' id="' + id + '" data-field="' + f.id + '"' + (f.required ? " required" : "") +
+        (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") +
+        (f.min != null ? ' min="' + f.min + '"' : "") + (f.max != null ? ' max="' + f.max + '"' : "");
+      var control;
+      if (f.type === "textarea") control = "<textarea" + attrs + ">" + esc(value) + "</textarea>";
+      else if (f.type === "select") {
+        control = "<select" + attrs + '><option value="">Select…</option>' + f.options.map(function (o) {
+          return '<option value="' + esc(o) + '"' + (o === value ? " selected" : "") + ">" + esc(o) + "</option>";
+        }).join("") + "</select>";
+      } else control = '<input type="' + (f.type || "text") + '"' + attrs + ' value="' + esc(value) + '">';
+      return '<div class="field' + (f.span ? " span-all" : "") + '"><label for="' + id + '">' + esc(f.label) + req + "</label>" + control + "</div>";
+    }
+    function renderDetails() {
+      $("detailsForm").innerHTML = CONFIG.details.map(function (f) { return fieldHtml(f, "d_", state.details[f.id]); }).join("");
+    }
+    $("detailsForm").addEventListener("input", function (e) {
+      var k = e.target.getAttribute("data-field"); if (!k) return;
+      state.details[k] = e.target.value; persist(); renderItems();
+    });
+
+    /* ===== Render register ===== */
+    function gateHtml(g, i) {
+      var icon = g.r === "pass" ? "✓" : g.r === "partial" ? "!" : "✕";
+      var word = g.r === "pass" ? "Pass" : g.r === "partial" ? "Partial" : "Fail";
+      return '<div class="gate ' + g.r + (i >= 3 ? " hard" : "") + '" title="' + esc(GATE_NAMES[i] + ": " + word + (g.why ? " — " + g.why : "")) + '">' +
+        '<i aria-hidden="true">' + icon + "</i><span>" + (i + 1) + " " + GATE_NAMES[i] + '</span><span class="sr-only">' + word + "</span></div>";
+    }
+    function renderSummary(evals) {
+      var n = state.items.length, c = { verified: 0, pending: 0, notready: 0 }, overdue = 0, self = 0, weak = 0, sum = 0;
+      state.items.forEach(function (a, i) {
+        var e = evals[i]; c[e.outcome]++; sum += e.score;
+        if (e.overdue) overdue++;
+        if (e.gates[4].r === "partial" && a.owner.trim() && norm(a.verifiedBy) === norm(a.owner)) self++;
+        if (a.risk === "High" && (a.control === "Administrative" || a.control === "PPE")) weak++;
+      });
+      var rate = n ? Math.round(c.verified / n * 100) : 0;
+      $("mTotal").textContent = n; $("mVerified").textContent = c.verified; $("mPending").textContent = c.pending;
+      $("mNotReady").textContent = c.notready; $("mOverdue").textContent = overdue; $("mSelf").textContent = self;
+      $("mWeak").textContent = weak; $("mScore").textContent = n ? Math.round(sum / n) : "–";
+      $("verifiedRate").textContent = rate + "%"; $("verifiedBar").style.width = rate + "%";
+      return { n: n, c: c, overdue: overdue, self: self, weak: weak, rate: rate, avg: n ? Math.round(sum / n) : null };
+    }
+    var lastSummary = null;
+    function renderItems() {
+      var evals = state.items.map(evaluate);
+      lastSummary = renderSummary(evals);
+      var q = $("filterText").value.trim().toLowerCase(), fo = $("filterOutcome").value, fr = $("filterRisk").value;
+      var rows = state.items.map(function (a, i) { return { a: a, e: evals[i] }; }).filter(function (x) {
+        if (fo && x.e.outcome !== fo) return false;
+        if (fr && x.a.risk !== fr) return false;
+        if (q && ALL_FIELDS.map(function (f) { return x.a[f.id]; }).join(" ").toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      if (!state.items.length) {
+        $("items").innerHTML = '<div class="empty">No actions yet. Use <b>+ Add action</b>, import a Safety Snapshot CSV, or load the demo register.</div>';
+      } else if (!rows.length) {
+        $("items").innerHTML = '<div class="empty">No actions match the current filters.</div>';
+      } else {
+        $("items").innerHTML = rows.map(function (x) {
+          var a = x.a, e = x.e, o = OUTCOMES[e.outcome];
+          return '<article class="item risk-' + esc(a.risk) + '">' +
+            '<div class="item-top"><div class="item-head">' +
+              (a.ref || a.source ? '<div class="item-ref">' + esc([a.ref, a.source].filter(Boolean).join(" · ")) + "</div>" : "") +
+              '<div class="item-title">' + esc(a.finding || "Untitled finding") + "</div></div>" +
+              '<div class="item-actions"><button class="btn btn-sm" type="button" data-edit="' + esc(a.id) + '">Edit</button>' +
+              '<button class="btn btn-sm btn-danger" type="button" data-del="' + esc(a.id) + '">Delete</button></div></div>' +
+            '<div class="btn-row" style="align-items:center">' +
+              '<span class="chip chip-' + o.colour + '">' + esc(o.label) + "</span>" +
+              '<span class="chip chip-' + ({ High: "red", Medium: "amber", Low: "green" }[a.risk] || "grey") + '">' + esc(a.risk || "No") + " risk</span>" +
+              (e.overdue ? '<span class="chip chip-red">Overdue</span>' : "") +
+              '<span class="score-pill">Closure score ' + e.score + "/100</span>" +
+            "</div>" +
+            '<div class="gates">' + e.gates.map(gateHtml).join("") + "</div>" +
+            '<div class="item-meta"><span>Owner: <b>' + esc(a.owner || "—") + "</b></span><span>Due: <b>" + esc(fmtDate(targetDate(a))) + "</b></span>" +
+              "<span>Completed: <b>" + esc(fmtDate(a.completed)) + "</b></span><span>Verified by: <b>" + esc(a.verifiedBy || "—") + "</b></span></div>" +
+            (a.action ? '<div class="item-note"><b>Action:</b> ' + esc(a.action) + "</div>" : "") +
+            (e.next ? '<div class="next-step"><b>Next step:</b> ' + esc(e.next) + "</div>" : "") +
+            "</article>";
+        }).join("");
+      }
+      renderPrintHead();
+    }
+    ["filterText", "filterOutcome", "filterRisk"].forEach(function (id) { $(id).addEventListener("input", renderItems); });
+
+    /* ===== Edit form ===== */
+    function openItemForm(item) {
+      editingId = item ? item.id : null;
+      $("itemFormTitle").textContent = item ? "Edit action" : "New action";
+      $("itemFields").innerHTML = CONFIG.groups.map(function (g) {
+        return "<fieldset><legend>" + esc(g.legend) + (g.note ? ' <span class="legend-note">(' + esc(g.note) + ")</span>" : "") + "</legend>" +
+          '<div class="form-grid">' + g.fields.map(function (f) {
+            var v = item ? item[f.id] : ({ ownerType: "Named person", effResult: "Not yet checked" }[f.id] || "");
+            return fieldHtml(f, "i_", v);
+          }).join("") + "</div></fieldset>";
+      }).join("");
+      $("itemError").textContent = "";
+      $("itemForm").classList.remove("hidden");
+      var first = $("itemFields").querySelector("input,select,textarea"); if (first) first.focus();
+    }
+    function closeItemForm() { editingId = null; $("itemForm").classList.add("hidden"); }
+    $("addItemBtn").addEventListener("click", function () { openItemForm(null); });
+    $("cancelItemBtn").addEventListener("click", closeItemForm);
+    $("itemForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var data = {}, missing = [];
+      ALL_FIELDS.forEach(function (f) { var v = ($("i_" + f.id).value || "").trim(); data[f.id] = v; if (f.required && !v) missing.push(f.label); });
+      if (missing.length) { $("itemError").textContent = "Please complete: " + missing.join(", ") + "."; return; }
+      var wasEditing = !!editingId;
+      if (editingId) {
+        var idx = state.items.findIndex(function (i) { return i.id === editingId; });
+        if (idx > -1) { data.id = editingId; state.items[idx] = cleanItem(data); }
+      } else { data.id = uid(); state.items.unshift(cleanItem(data)); }
+      closeItemForm(); persist(); renderItems();
+      var res = evaluate(cleanItem(data));
+      toast((wasEditing ? "Updated · " : "Saved · ") + OUTCOMES[res.outcome].label);
+    });
+    $("items").addEventListener("click", function (e) {
+      var ed = e.target.getAttribute("data-edit"), del = e.target.getAttribute("data-del");
+      if (ed) { openItemForm(state.items.filter(function (i) { return i.id === ed; })[0]); $("itemForm").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (del && confirm("Delete this action? This cannot be undone.")) {
+        state.items = state.items.filter(function (i) { return i.id !== del; }); persist(); renderItems(); toast("Action deleted");
+      }
+    });
+
+    /* ===== CSV helpers ===== */
+    function csvCell(v) {
+      var s = String(v == null ? "" : v).replace(/\r\n|\r|\n/g, " ");
+      if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    function parseCsv(text) {
+      text = text.replace(/^﻿/, "");
+      var rows = [], row = [], cell = "", q = false;
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        if (q) {
+          if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+          else cell += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === ",") { row.push(cell); cell = ""; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && text[i + 1] === "\n") i++;
+          row.push(cell); rows.push(row); row = []; cell = "";
+        } else cell += ch;
+      }
+      if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ""; }); });
+    }
+    function unguard(s) { s = String(s || "").trim(); return /^'[=+\-@\t]/.test(s) ? s.slice(1) : s; }
+
+    /* ===== Safety Snapshot CSV import ===== */
+    $("importCsvBtn").addEventListener("click", function () { $("importCsvFile").click(); });
+    $("importCsvFile").addEventListener("change", function (e) {
+      var file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var rows = parseCsv(String(reader.result));
+        if (rows.length < 2) { toast("The CSV has no data rows"); return; }
+        var h = rows[0].map(function (x) { return x.trim(); });
+        var col = function (name) { return h.indexOf(name); };
+        var cF = col("Finding / Action");
+        if (cF < 0) { toast("Not a Safety Snapshot action CSV (no “Finding / Action” column)"); return; }
+        var cD = col("Inspection Date"), cB = col("Business Unit / Company"), cS = col("Site / Area"), cR = col("Risk"),
+            cO = col("Owner"), cDue = col("Due Date"), cSec = col("Checklist Section");
+        var added = 0;
+        rows.slice(1).forEach(function (r, i) {
+          var finding = unguard(r[cF]);
+          if (!finding || /^No corrective actions recorded\.?$/i.test(finding)) return;
+          var risk = unguard(r[cR]); if (["High", "Medium", "Low"].indexOf(risk) < 0) risk = "Medium";
+          var owner = unguard(r[cO]); if (/^unassigned$/i.test(owner)) owner = "";
+          var due = unguard(r[cDue]); if (!validIso(due)) due = "";
+          var date = cD > -1 ? unguard(r[cD]) : "";
+          state.items.push(cleanItem({
+            id: uid(),
+            ref: "SS-" + (validIso(date) ? date.replace(/-/g, "") : "IMPORT") + "-" + String(i + 1).padStart(2, "0"),
+            source: "Inspection",
+            finding: finding + (cSec > -1 && unguard(r[cSec]) && unguard(r[cSec]) !== "Manual Action" ? " (" + unguard(r[cSec]) + ")" : ""),
+            risk: risk, owner: owner, ownerType: "", due: due, effResult: "Not yet checked"  // owner type must be confirmed by the user
+          }));
+          if (!state.details.company && cB > -1) state.details.company = unguard(r[cB]);
+          if (!state.details.site && cS > -1) state.details.site = unguard(r[cS]);
+          added++;
+        });
+        persist(); renderDetails(); renderItems();
+        toast(added ? added + " action" + (added > 1 ? "s" : "") + " imported. Complete the closure fields for each." : "No actions found in this CSV");
+      };
+      reader.readAsText(file);
+    });
+
+    /* ===== Export / import / print / reset ===== */
+    function fileBase() { return slug(state.details.title || "action-closure-register") + "-" + today(); }
+    $("exportJsonBtn").addEventListener("click", function () {
+      download(fileBase() + ".json", JSON.stringify({ app: CONFIG.name, storageKey: CONFIG.storageKey, version: CONFIG.version, exportedAt: new Date().toISOString(), data: state }, null, 2), "application/json");
+      toast("JSON exported");
+    });
+    $("importJsonBtn").addEventListener("click", function () { $("importFile").click(); });
+    $("importFile").addEventListener("change", function (e) {
+      var file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var p = JSON.parse(reader.result), d = p && p.data ? p.data : p;
+          if (!d || (!d.details && !Array.isArray(d.items))) throw new Error("format");
+          if (state.items.length && !confirm("Importing will replace the current register on this device. Continue?")) return;
+          state = normalise(d); persist(); renderAll(); toast("Register imported");
+        } catch (err) { toast("This file is not a valid export from this tool"); }
+      };
+      reader.readAsText(file);
+    });
+    $("exportCsvBtn").addEventListener("click", function () {
+      if (!state.items.length) { toast("Nothing to export yet"); return; }
+      var cols = ["Register", "Company / Business unit", "Site / Area"].concat(ALL_FIELDS.map(function (f) { return f.label; }),
+        GATE_NAMES.map(function (g, i) { return "Gate " + (i + 1) + " " + g; }), ["Closure score", "Outcome", "Overdue", "Next step"]);
+      var rows = state.items.map(function (a) {
+        var e = evaluate(a);
+        return [state.details.title, state.details.company, state.details.site].concat(ALL_FIELDS.map(function (f) { return a[f.id]; }),
+          e.gates.map(function (g) { return g.r; }), [e.score, OUTCOMES[e.outcome].label, e.overdue ? "Yes" : "No", e.next]);
+      });
+      download(fileBase() + ".csv", "﻿" + [cols].concat(rows).map(function (r) { return r.map(csvCell).join(","); }).join("\r\n"), "text/csv;charset=utf-8");
+      toast("CSV exported");
+    });
+    function renderPrintHead() {
+      $("printTitle").textContent = state.details.title || "Action closure report";
+      $("printMeta").textContent = [CONFIG.name, state.details.company, state.details.site, state.details.date ? fmtDate(state.details.date) : "", state.details.assessor ? "Reviewed by " + state.details.assessor : ""].filter(Boolean).join(" · ");
+      var s = lastSummary; $("printSummary").textContent = "";
+      if (!s) return;
+      [["Verified closed", s.rate + "%"], ["Actions", s.n], ["Pending effectiveness", s.c.pending], ["Not ready", s.c.notready], ["Overdue", s.overdue], ["Self-verified", s.self], ["High risk on admin/PPE only", s.weak], ["Average score", s.avg == null ? "–" : s.avg]]
+        .forEach(function (m) { var el = document.createElement("span"); el.innerHTML = esc(m[0]) + ": <b>" + esc(m[1]) + "</b>"; $("printSummary").appendChild(el); });
+    }
+    $("printBtn").addEventListener("click", function () { closeItemForm(); renderPrintHead(); window.print(); });
+    $("resetBtn").addEventListener("click", function () {
+      if (!confirm("Clear all data for this tool on this device? Export JSON first if you need a copy.")) return;
+      Store.remove(CONFIG.storageKey); state = blankState(); closeItemForm(); renderAll();
+      $("saveState").textContent = "Cleared"; toast("All data cleared");
+    });
+    $("newBtn").addEventListener("click", function () {
+      if ((state.items.length || state.details.title) && !confirm("Start a new register? The current data will be replaced. Export JSON first if you need a copy.")) return;
+      state = blankState(); persist(); closeItemForm(); renderAll(); toast("New register started");
+    });
+
+    /* ===== Demo register: one example of each outcome ===== */
+    $("demoBtn").addEventListener("click", function () {
+      if (state.items.length && !confirm("Replace the current register with the demo register?")) return;
+      var t = today(), d = function (n) { return addDays(t, n); };
+      state = blankState();
+      state.details.title = "Demo — Q4 corrective action review";
+      state.details.company = "Demo Logistics LLC"; state.details.site = "Distribution Centre A"; state.details.assessor = "HSE Manager";
+      var demo = [
+        { ref: "INS-014", source: "Inspection", finding: "Unguarded conveyor nip point at loading bay 2", risk: "High", control: "Engineering",
+          rootCause: "Guard removed during maintenance and not refitted", action: "Fixed guard installed with interlock; maintenance sign-off now requires guard check",
+          owner: "Rashid Khan", ownerType: "Named person", due: d(-50), completed: d(-52), evidenceType: "Photo", evidenceDate: d(-52),
+          evidenceDesc: "Photo IMG_2041 of interlocked guard; work order WO-5513", verifiedBy: "Maria Santos", verifiedDate: d(-51),
+          effResult: "Effective", effNote: "No guard removals found in 4 weekly checks" },
+        { ref: "AUD-007", source: "Audit", finding: "Chemical store lacks secondary containment", risk: "High", control: "Engineering",
+          rootCause: "Store designed before current chemical inventory", action: "Bunded shelving installed for all liquid chemicals",
+          owner: "Ahmed Saleh", ownerType: "Named person", due: d(-5), completed: d(-8), evidenceType: "Document", evidenceDate: d(-8),
+          evidenceDesc: "Supplier installation certificate CERT-889", verifiedBy: "Maria Santos", verifiedDate: d(-7), effResult: "Not yet checked" },
+        { ref: "OBS-031", source: "Observation", finding: "Forklift operating near pedestrian walkway without separation", risk: "High", control: "Administrative",
+          rootCause: "No physical barrier between traffic routes", action: "Toolbox talk delivered to drivers",
+          owner: "Site Manager", ownerType: "Role", due: d(-20), completed: d(-18), evidenceType: "Record", evidenceDate: d(-18),
+          evidenceDesc: "Toolbox talk attendance sheet TBT-112", verifiedBy: "Site Manager", verifiedDate: d(-18), effResult: "Not yet checked" },
+        { ref: "INS-022", source: "Inspection", finding: "Expired fire extinguisher service tags in workshop", risk: "Medium", control: "Administrative",
+          rootCause: "Service contract renewal missed", action: "Extinguishers serviced; renewal added to compliance calendar",
+          owner: "Leila Haddad", ownerType: "Named person", due: d(-30), completed: d(-28), evidenceType: "Document", evidenceDate: d(-28),
+          evidenceDesc: "Service report FS-2207", verifiedBy: "Omar Farouk", verifiedDate: d(-27) },
+        { ref: "INC-003", source: "Incident", finding: "Hand laceration from damaged pallet strapping tool", risk: "Medium", control: "Substitution",
+          rootCause: "Worn manual cutters in use", action: "Replaced with safety strapping cutters",
+          owner: "Operations", ownerType: "Department", due: d(-12), completed: "", evidenceType: "", evidenceDate: "", evidenceDesc: "", verifiedBy: "", verifiedDate: "" },
+        { ref: "INS-025", source: "Inspection", finding: "Cluttered emergency exit route in warehouse aisle 6", risk: "Low", control: "Administrative",
+          rootCause: "No marked storage limit at aisle end", action: "Floor marking applied; daily housekeeping check added",
+          owner: "Priya Nair", ownerType: "Named person", due: d(10), revisedDue: "", completed: d(-1), evidenceType: "Photo", evidenceDate: d(-1),
+          evidenceDesc: "Before and after photos IMG_3310 and IMG_3318", verifiedBy: "", verifiedDate: "" }
+      ];
+      state.items = demo.map(cleanItem);
+      persist(); closeItemForm(); renderAll(); toast("Demo register loaded");
+    });
+
+    /* ===== Init ===== */
+    function renderAll() { renderDetails(); renderItems(); }
+    document.title = CONFIG.name + " by Taner Cetinkaya";
+    $("disclaimer").textContent = CONFIG.disclaimer;
+    $("appVersion").textContent = "v" + CONFIG.version;
+    if (!Store.ok) $("storageWarning").classList.remove("hidden");
+    if (state.updatedAt) $("saveState").textContent = "Loaded from this device";
+    renderAll();
+
+    window.__ACV__ = { evaluate: evaluate, addDays: addDays, today: today }; // exposed for testing
+  })();
+  </script>
+</body>
+</html>
